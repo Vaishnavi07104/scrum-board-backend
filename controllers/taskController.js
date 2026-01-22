@@ -23,13 +23,26 @@ exports.createEpic = async (req, res) => {
 exports.getProjectEpics = async (req, res) => {
     try {
         const { projectId } = req.params;
-        const epics = await Epic.findAll({
-            where: { project_id: projectId },
-            include: [
-                { model: UserStory, as: 'stories', include: [{ model: User, as: 'assignee', attributes: ['id', 'name'] }] }
-            ]
-        });
-        res.json(epics);
+        const epics = await Epic.find({ project_id: projectId });
+
+        // For each epic, get its stories
+        const epicsWithStories = await Promise.all(epics.map(async (epic) => {
+            const stories = await UserStory.find({ epic_id: epic._id });
+            // Get assignee details for each story
+            const storiesWithAssignees = await Promise.all(stories.map(async (story) => {
+                if (story.assignee_id) {
+                    const assignee = await User.findById(story.assignee_id).select('_id name');
+                    return { ...story.toObject(), assignee };
+                }
+                return story.toObject();
+            }));
+            return {
+                ...epic.toObject(),
+                stories: storiesWithAssignees
+            };
+        }));
+
+        res.json(epicsWithStories);
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Server error' });
@@ -50,14 +63,18 @@ exports.createStory = async (req, res) => {
         });
 
         // Fetch the story with related epic and assignee
-        const storyWithRelations = await UserStory.findByPk(story.id, {
-            include: [
-                { model: Epic, as: 'epic' },
-                { model: User, as: 'assignee', attributes: ['id', 'name'] }
-            ]
-        });
+        const storyWithRelations = await UserStory.findById(story._id);
+        const epic = await Epic.findById(storyWithRelations.epic_id).select('_id title');
+        let assignee = null;
+        if (storyWithRelations.assignee_id) {
+            assignee = await User.findById(storyWithRelations.assignee_id).select('_id name');
+        }
 
-        res.status(201).json(storyWithRelations);
+        res.status(201).json({
+            ...storyWithRelations.toObject(),
+            epic: epic ? { id: epic._id, title: epic.title } : null,
+            assignee
+        });
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Server error' });
@@ -69,22 +86,17 @@ exports.updateStoryStatus = async (req, res) => {
         const { id } = req.params;
         const { status } = req.body;
 
-        const story = await UserStory.findByPk(id);
+        const story = await UserStory.findByIdAndUpdate(id, { status }, { new: true });
         if (!story) return res.status(404).json({ message: 'Story not found' });
 
-        story.status = status;
-        await story.save();
-
         // Emit socket event
-        // Access io from app or pass it differently. 
-        // Since controller is separate, we can attach io to req in server.js or import it (singleton).
-        // For simplicity in this structure:
         const io = req.app.get('io');
         if (io) {
             // Find which project this story belongs to, to emit to that room.
-            // We need epic -> project.
-            const epic = await story.getEpic(); // Sequelize lazy loading
-            io.to(epic.project_id).emit('storyUpdated', story);
+            const epic = await Epic.findById(story.epic_id);
+            if (epic) {
+                io.to(epic.project_id).emit('storyUpdated', story);
+            }
         }
 
         res.json(story);

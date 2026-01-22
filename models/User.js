@@ -1,35 +1,29 @@
-const { DataTypes } = require('sequelize');
-const sequelize = require('../config/database');
+const mongoose = require('mongoose');
 const { v4: uuidv4 } = require('uuid');
 
-const User = sequelize.define('User', {
-    id: {
-        type: DataTypes.UUID,
-        defaultValue: DataTypes.UUIDV4,
-        primaryKey: true,
+const userSchema = new mongoose.Schema({
+    _id: {
+        type: String,
+        default: () => uuidv4(),
     },
     name: {
-        type: DataTypes.STRING,
-        allowNull: false,
+        type: String,
+        required: true,
     },
     email: {
-        type: DataTypes.STRING,
-        allowNull: false,
+        type: String,
+        required: true,
         unique: true,
-        validate: {
-            isEmail: true,
-        },
+        lowercase: true,
     },
     password_hash: {
-        type: DataTypes.STRING,
-        allowNull: false,
+        type: String,
+        required: true,
     },
-}, {
-    timestamps: true,
-    createdAt: 'created_at',
-    updatedAt: false, // Schema only specified created_at, but Sequelize usually likes both. I'll stick to schema if possible or let default behavior.
-    // Actually, to match schema "created_at", I need to map it.
-    underscored: true,
-});
+    created_at: {
+        type: Date,
+        default: Date.now,
+    },
+}, { timestamps: false, _id: false });
 
-module.exports = User;
+module.exports = mongoose.model('User', userSchema);

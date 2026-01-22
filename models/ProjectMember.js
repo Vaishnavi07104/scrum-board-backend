@@ -1,27 +1,30 @@
-const { DataTypes } = require('sequelize');
-const sequelize = require('../config/database');
+const mongoose = require('mongoose');
+const { v4: uuidv4 } = require('uuid');
 
-const ProjectMember = sequelize.define('ProjectMember', {
-    id: {
-        type: DataTypes.INTEGER,
-        autoIncrement: true,
-        primaryKey: true,
+const projectMemberSchema = new mongoose.Schema({
+    _id: {
+        type: String,
+        default: () => uuidv4(),
     },
     project_id: {
-        type: DataTypes.UUID,
-        allowNull: false,
+        type: String,
+        required: true,
     },
     user_id: {
-        type: DataTypes.UUID,
-        allowNull: false,
+        type: String,
+        required: true,
     },
     role: {
-        type: DataTypes.ENUM('OWNER', 'MEMBER'),
-        defaultValue: 'MEMBER',
-    }
-}, {
-    timestamps: false,
-    underscored: true,
-});
+        type: String,
+        enum: ['OWNER', 'MEMBER'],
+        default: 'MEMBER',
+    },
+    created_at: {
+        type: Date,
+        default: Date.now,
+    },
+}, { timestamps: false, _id: false });
 
-module.exports = ProjectMember;
+projectMemberSchema.index({ project_id: 1, user_id: 1 }, { unique: true });
+
+module.exports = mongoose.model('ProjectMember', projectMemberSchema);

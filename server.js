@@ -3,7 +3,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
 require('dotenv').config();
-const { sequelize } = require('./models');
+const connectDB = require('./config/database');
 
 const app = express();
 const server = http.createServer(app);
@@ -40,19 +40,20 @@ io.on('connection', (socket) => {
     });
 });
 
-// Sync Database and Start Server
+// Connect Database and Start Server
 const PORT = process.env.PORT || 5000;
 
 async function startServer() {
     try {
-        await sequelize.sync({ alter: true }); // Use alter to update tables without dropping
-        console.log('Database synced successfully.');
+        await connectDB(); // Connect to MongoDB
+        console.log('Database connected successfully.');
 
         server.listen(PORT, () => {
             console.log(`Server running on port ${PORT}`);
         });
     } catch (error) {
-        console.error('Failed to sync database:', error);
+        console.error('Failed to start server:', error);
+        process.exit(1);
     }
 }
 

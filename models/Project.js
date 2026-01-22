@@ -1,32 +1,30 @@
-const { DataTypes } = require('sequelize');
-const sequelize = require('../config/database');
+const mongoose = require('mongoose');
+const { v4: uuidv4 } = require('uuid');
 
-const Project = sequelize.define('Project', {
-    id: {
-        type: DataTypes.UUID,
-        defaultValue: DataTypes.UUIDV4,
-        primaryKey: true,
+const projectSchema = new mongoose.Schema({
+    _id: {
+        type: String,
+        default: () => uuidv4(),
     },
     name: {
-        type: DataTypes.STRING,
-        allowNull: false,
+        type: String,
+        required: true,
     },
     description: {
-        type: DataTypes.TEXT,
+        type: String,
     },
     invite_token: {
-        type: DataTypes.STRING,
+        type: String,
         unique: true,
     },
     owner_id: {
-        type: DataTypes.UUID,
-        allowNull: false,
-    }
-}, {
-    timestamps: true,
-    createdAt: 'created_at',
-    updatedAt: false,
-    underscored: true,
-});
+        type: String,
+        required: true,
+    },
+    created_at: {
+        type: Date,
+        default: Date.now,
+    },
+}, { timestamps: false, _id: false });
 
-module.exports = Project;
+module.exports = mongoose.model('Project', projectSchema);

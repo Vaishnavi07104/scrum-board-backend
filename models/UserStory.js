@@ -1,36 +1,34 @@
-const { DataTypes } = require('sequelize');
-const sequelize = require('../config/database');
+const mongoose = require('mongoose');
+const { v4: uuidv4 } = require('uuid');
 
-const UserStory = sequelize.define('UserStory', {
-    id: {
-        type: DataTypes.INTEGER,
-        autoIncrement: true,
-        primaryKey: true,
+const userStorySchema = new mongoose.Schema({
+    _id: {
+        type: String,
+        default: () => uuidv4(),
     },
     epic_id: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
+        type: String,
+        required: true,
     },
     title: {
-        type: DataTypes.STRING,
-        allowNull: false,
+        type: String,
+        required: true,
     },
     description: {
-        type: DataTypes.TEXT,
-    },
-    status: {
-        type: DataTypes.ENUM('TODO', 'IN_PROGRESS', 'DONE'),
-        defaultValue: 'TODO',
+        type: String,
     },
     assignee_id: {
-        type: DataTypes.UUID,
-        allowNull: true, // Can be unassigned
-    }
-}, {
-    timestamps: true,
-    createdAt: 'created_at',
-    updatedAt: false,
-    underscored: true,
-});
+        type: String,
+    },
+    status: {
+        type: String,
+        enum: ['TODO', 'IN_PROGRESS', 'DONE'],
+        default: 'TODO',
+    },
+    created_at: {
+        type: Date,
+        default: Date.now,
+    },
+}, { timestamps: false, _id: false });
 
-module.exports = UserStory;
+module.exports = mongoose.model('UserStory', userStorySchema);

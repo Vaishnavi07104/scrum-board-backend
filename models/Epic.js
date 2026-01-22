@@ -1,32 +1,30 @@
-const { DataTypes } = require('sequelize');
-const sequelize = require('../config/database');
+const mongoose = require('mongoose');
+const { v4: uuidv4 } = require('uuid');
 
-const Epic = sequelize.define('Epic', {
-    id: {
-        type: DataTypes.INTEGER,
-        autoIncrement: true,
-        primaryKey: true,
+const epicSchema = new mongoose.Schema({
+    _id: {
+        type: String,
+        default: () => uuidv4(),
     },
     project_id: {
-        type: DataTypes.UUID,
-        allowNull: false,
+        type: String,
+        required: true,
     },
     title: {
-        type: DataTypes.STRING,
-        allowNull: false,
+        type: String,
+        required: true,
     },
     description: {
-        type: DataTypes.TEXT,
+        type: String,
     },
     created_by: {
-        type: DataTypes.UUID, // Storing User ID of creator
-        allowNull: false,
-    }
-}, {
-    timestamps: true,
-    createdAt: 'created_at',
-    updatedAt: false,
-    underscored: true,
-});
+        type: String,
+        required: true,
+    },
+    created_at: {
+        type: Date,
+        default: Date.now,
+    },
+}, { timestamps: false, _id: false });
 
-module.exports = Epic;
+module.exports = mongoose.model('Epic', epicSchema);
